@@ -1,0 +1,59 @@
+/* Вигляд програми для комп'ютера. Кольори — зі SPEC.md. */
+:root {
+  --green-dark: #23452f;
+  --green-leaf: #4f7a4a;
+  --green-light: #c5dbb2;
+  --cream: #f7f2e6;
+  --white: #ffffff;
+  --danger: #9b3b2f;
+  --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; min-width: 1024px; font: 16px/1.6 "Segoe UI", system-ui, sans-serif; color: var(--green-dark); background: var(--cream); }
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; line-height: 1.2; margin-bottom: 0.6rem; }
+h1 { font-size: 2.2rem; }
+h3 { font-size: 1.25rem; }
+
+.topbar, .statusbar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 2rem; background: var(--white); }
+.topbar { justify-content: space-between; }
+.logo { font: 700 1.5rem Georgia, serif; }
+.statusbar { border-top: 1px solid var(--green-light); font-size: 0.95rem; }
+.hint { margin-left: auto; opacity: 0.8; }
+main { flex: 1; overflow-y: auto; padding: 2rem; }
+.screen { max-width: 1200px; margin: 0 auto; }
+
+.btn { font: inherit; font-weight: 700; padding: 0.6rem 1.4rem; color: var(--white); border: 2px solid var(--green-dark); border-radius: 999px; background: var(--green-dark); cursor: pointer; transition: background 0.2s, transform 0.2s, color 0.2s; }
+.btn:hover { background: var(--green-leaf); border-color: var(--green-leaf); transform: translateY(-2px); }
+.btn--ghost { color: var(--green-dark); background: transparent; }
+.btn--ghost:hover { color: var(--white); }
+.btn--danger { background: var(--danger); border-color: var(--danger); }
+.btn--danger:hover { background: #7d2e24; border-color: #7d2e24; }
+:focus-visible { outline: 3px solid var(--green-leaf); outline-offset: 3px; }
+
+.toolbar { display: flex; gap: 1rem; margin: 1.25rem 0 1rem; }
+.toolbar label { flex: 1; font-weight: 700; }
+input, select, textarea { display: block; width: 100%; margin-top: 0.25rem; padding: 0.6rem 0.9rem; font: inherit; color: inherit; border: 1px solid var(--green-light); border-radius: 12px; background: var(--white); }
+.filters { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+.filters button { padding: 0.4rem 1.1rem; font: inherit; color: inherit; border: 1px solid var(--green-dark); border-radius: 999px; background: transparent; cursor: pointer; transition: background 0.2s; }
+.filters button:hover { background: var(--green-light); }
+.filters button[aria-pressed="true"] { color: var(--white); background: var(--green-dark); }
+#no-results:not(:empty) { margin-bottom: 1.5rem; padding: 1.5rem; text-align: center; border-radius: var(--radius); background: var(--white); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.5rem; }
+.card { display: flex; flex-direction: column; padding: 1.25rem; border-radius: var(--radius); background: var(--white); cursor: pointer; transition: transform 0.25s, box-shadow 0.25s; }
+.card:hover { transform: translateY(-5px); box-shadow: 0 14px 28px rgba(35, 69, 47, 0.15); }
+.card p { margin-bottom: 0.5rem; }
+.arch { display: flex; align-items: center; justify-content: center; height: 8rem; margin-bottom: 1rem; font-size: 3.6rem; border-radius: 999px 999px var(--radius) var(--radius); background: var(--green-light); }
+.tag { align-self: flex-start; margin-bottom: 0.5rem; padding: 0.1rem 0.7rem; font-size: 0.9rem; border-radius: 999px; background: var(--cream); }
+.price { margin-top: auto; font-size: 1.25rem; font-weight: 700; }
+
+.detail { display: grid; grid-template-columns: 22rem 1fr; gap: 2.5rem; align-items: start; margin-top: 1.5rem; padding: 2rem; border-radius: var(--radius); background: var(--white); }
+.detail .arch { height: 20rem; font-size: 9rem; margin: 0; }
+.detail .tag { background: var(--green-light); }
+.detail p { margin-bottom: 1rem; font-size: 1.1rem; }
+.actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
+
+.form { display: grid; gap: 1rem; max-width: 36rem; margin-top: 1.25rem; padding: 2rem; border-radius: var(--radius); background: var(--white); }
+.form label { font-weight: 700; }
+.form .actions { margin-top: 0.5rem; }

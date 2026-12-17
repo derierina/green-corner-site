@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Зелений куточок</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="logo">🌿 Зелений куточок</span>
+    <button class="btn" id="add-btn" type="button">+ Додати рослину</button>
+  </header>
+
+  <main>
+    <!-- Екран 1: список рослин із пошуком -->
+    <section class="screen" id="screen-list">
+      <h1>Каталог кімнатних рослин</h1>
+      <div class="toolbar">
+        <label>Пошук за назвою
+          <input type="search" id="search" placeholder="Наприклад, фікус" autocomplete="off">
+        </label>
+        <label>Сортування
+          <select id="sort">
+            <option value="default">Без сортування</option>
+            <option value="asc">Ціна: за зростанням</option>
+            <option value="desc">Ціна: за спаданням</option>
+          </select>
+        </label>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Категорії"></div>
+      <p id="no-results" role="status"></p>
+      <div class="grid" id="list"></div>
+    </section>
+
+    <!-- Екран 2: перегляд однієї рослини -->
+    <section class="screen" id="screen-view" hidden>
+      <button class="btn btn--ghost" id="back-btn" type="button">← До каталогу (Esc)</button>
+      <article class="detail">
+        <div class="arch" id="v-emoji" aria-hidden="true"></div>
+        <div>
+          <span class="tag" id="v-category"></span>
+          <h1 id="v-name"></h1>
+          <p id="v-note"></p>
+          <p class="price" id="v-price"></p>
+          <div class="actions">
+            <button class="btn" id="edit-btn" type="button">Редагувати</button>
+            <button class="btn btn--danger" id="delete-btn" type="button">Видалити</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Екран 3: форма додавання та редагування -->
+    <section class="screen" id="screen-form" hidden>
+      <h1 id="form-title">Нова рослина</h1>
+      <form class="form" id="plant-form">
+        <label>Назва <input type="text" id="f-name" required maxlength="60"></label>
+        <label>Категорія <select id="f-category"></select></label>
+        <label>Ціна, грн <input type="number" id="f-price" required min="0" step="1"></label>
+        <label>Емодзі <input type="text" id="f-emoji" maxlength="4" value="🌿"></label>
+        <label>Короткий опис <textarea id="f-note" rows="3" maxlength="200"></textarea></label>
+        <div class="actions">
+          <button class="btn" type="submit">Зберегти (Enter)</button>
+          <button class="btn btn--ghost" id="cancel-btn" type="button">Скасувати (Esc)</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <button class="btn btn--ghost" id="ping-btn" type="button">Перевірити зв'язок</button>
+    <span id="ping-result" role="status"></span>
+    <span class="hint">Enter — зберегти (в описі Ctrl+Enter) · Esc — закрити</span>
+  </footer>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
