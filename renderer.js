@@ -85,7 +85,7 @@ function openPlant(id) {
 function openForm(id = null) {
   editingId = id;
   const p = id === null ? { name: "", category: CATEGORIES[0], price: "", emoji: "🌿", note: "" }
-                        : plants.find((item) => item.id === id);
+    : plants.find((item) => item.id === id);
   $("form-title").textContent = id === null ? "Нова рослина" : "Редагування: " + p.name;
   $("f-name").value = p.name;
   $("f-category").value = p.category;
@@ -152,11 +152,19 @@ document.addEventListener("keydown", (e) => {          // Esc закриває �
 
 // Перевірка зв'язку з головним процесом через міст
 $("ping-btn").addEventListener("click", async () => {
+  const out = $("ping-result");
+  // Немає window.api: сторінку відкрито не в Electron або preload.js не завантажився
+  if (!window.api || typeof window.api.ping !== "function") {
+    out.textContent = "window.api не знайдено: запустіть програму через npm start і перевірте preload.js";
+    return;
+  }
   try {
     const answer = await window.api.ping();
-    $("ping-result").textContent = answer.ok ? "Зв'язок є: " + answer.data : "Помилка відповіді";
-  } catch {
-    $("ping-result").textContent = "Міст недоступний (запустіть через npm start)";
+    out.textContent = answer.ok ? "Зв'язок є: " + answer.data : "Помилка відповіді";
+  } catch (error) {
+    // Наприклад, у main.js немає ipcMain.handle('ping', ...)
+    out.textContent = "Помилка виклику ping: " + error.message;
+    console.error(error);
   }
 });
 
