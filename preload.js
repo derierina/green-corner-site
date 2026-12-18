@@ -1,6 +1,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-// Відкриваємо безпечний API для сторінки
+// Вікну відкрито лише ці виклики. Нічого зайвого
 contextBridge.exposeInMainWorld('api', {
-    ping: () => ipcRenderer.invoke('ping')
+    ping: () => ipcRenderer.invoke('ping'),
+    plantsList: () => ipcRenderer.invoke('plants:list'),
+    plantsCreate: (data) => ipcRenderer.invoke('plants:create', data),
+    plantsUpdate: (id, data) => ipcRenderer.invoke('plants:update', id, data),
+    plantsDelete: (id) => ipcRenderer.invoke('plants:delete', id),
+    historyList: () => ipcRenderer.invoke('history:list'),
+    historyCreate: (action) => ipcRenderer.invoke('history:create', action)
 });
