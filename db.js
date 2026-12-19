@@ -6,6 +6,7 @@ const URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
 const DB_NAME = 'green_corner';   // назва бази
 const PLANTS = 'plants';          // колекція 1: рослини
 const HISTORY = 'history';        // колекція 2: історія дій
+const ORDERS = 'orders';          // колекція 3: замовлення
 const CATEGORIES = ['Невибагливі', 'Квітучі', 'Декоративно-листяні'];
 
 let client = null;
@@ -126,6 +127,42 @@ async function listHistory() {
   return docs.map(out);
 }
 
+// ---- Колекція 3: замовлення ----
+// Вікно надсилає лише id рослин і кількість. Назви та ціни беремо з бази, а не з вікна,
+// щоб ціну неможливо було підмінити.
+async function createOrder(items) {
+  const d = await connect();
+  if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
+    throw new Error('Замовлення: додайте від 1 до 50 позицій');
+  }
+  const wanted = new Map(); // id (рядок) -> кількість
+  for (const item of items) {
+    if (typeof item !== 'object' || item === null) throw new Error('Некоректна позиція замовлення');
+    const id = String(toObjectId(item.plantId));
+    if (!Number.isInteger(item.qty) || item.qty < 1) throw new Error('Кількість: ціле число від 1 до 99');
+    const qty = (wanted.get(id) || 0) + item.qty;
+    if (qty > 99) throw new Error('Кількість: ціле число від 1 до 99');
+    wanted.set(id, qty);
+  }
+  const ids = [...wanted.keys()].map((id) => new ObjectId(id));
+  const plants = await d.collection(PLANTS).find({ _id: { $in: ids } }).toArray();
+  if (plants.length !== ids.length) throw new Error('Деяких рослин уже немає в каталозі');
+  const lines = plants.map((p) => {
+    const qty = wanted.get(String(p._id));
+    return { plantId: String(p._id), name: p.name, price: p.price, qty, sum: p.price * qty };
+  });
+  const total = lines.reduce((sum, l) => sum + l.sum, 0);
+  const doc = { items: lines, total, status: 'нове', created_at: new Date() };
+  const res = await d.collection(ORDERS).insertOne(doc);
+  return out({ _id: res.insertedId, ...doc });
+}
+
+async function listOrders() {
+  const d = await connect();
+  const docs = await d.collection(ORDERS).find({}).sort({ created_at: -1 }).limit(10).toArray();
+  return docs.map(out);
+}
+
 async function close() {
   if (client) await client.close();
   client = null;
@@ -136,4 +173,5 @@ module.exports = {
   connect, close,
   listPlants, createPlant, updatePlant, removePlant,
   addHistory, listHistory,
+  createOrder, listOrders,
 };

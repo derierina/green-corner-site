@@ -42,3 +42,41 @@ function filterAndSort(plants, { query = "", category = "all", sort = "default" 
   if (sort === "desc") result.sort((a, b) => b.price - a.price);
   return result;
 }
+
+// ---------- Кошик ----------
+// Кошик — масив позицій { plantId, qty }
+
+// Додає одну штуку рослини (до 99 на позицію); повертає новий масив
+function addToCart(cart, plantId) {
+  const line = cart.find((l) => l.plantId === plantId);
+  if (!line) return [...cart, { plantId, qty: 1 }];
+  return cart.map((l) => (l.plantId === plantId ? { ...l, qty: Math.min(99, l.qty + 1) } : l));
+}
+
+// Змінює кількість на delta; якщо стало менше 1 — позицію прибираємо
+function changeQty(cart, plantId, delta) {
+  return cart
+    .map((l) => (l.plantId === plantId ? { ...l, qty: Math.min(99, l.qty + delta) } : l))
+    .filter((l) => l.qty >= 1);
+}
+
+// Прибирає позицію з кошика
+function removeFromCart(cart, plantId) {
+  return cart.filter((l) => l.plantId !== plantId);
+}
+
+// Рядки кошика з назвою й ціною зі списку рослин (рослини, яких уже немає, пропускаємо)
+function cartLines(cart, plants) {
+  const lines = [];
+  for (const l of cart) {
+    const p = plants.find((x) => x.id === l.plantId);
+    if (p) lines.push({ plantId: p.id, name: p.name, emoji: p.emoji, price: p.price, qty: l.qty, sum: p.price * l.qty });
+  }
+  return lines;
+}
+
+// Підсумок кошика: кількість штук і загальна сума
+function cartSummary(cart, plants) {
+  const lines = cartLines(cart, plants);
+  return { count: lines.reduce((s, l) => s + l.qty, 0), total: lines.reduce((s, l) => s + l.sum, 0) };
+}

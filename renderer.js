@@ -6,6 +6,7 @@ let plants = [];       // список із бази (кожен запис ма
 let activeCategory = "all";
 let currentId = null;  // запис, відкритий для перегляду
 let editingId = null;  // запис у формі (null — додаємо новий)
+let cart = [];         // кошик: позиції { plantId, qty }
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,7 +50,9 @@ async function loadPlants() {
   }
   $("status").textContent = "";
   renderList();
+  renderCart();
   loadHistory();
+  loadOrders();
 }
 
 async function loadHistory() {
@@ -93,11 +96,16 @@ function renderList() {
   for (const p of result) {
     const card = h("div", "card");
     card.tabIndex = 0;
-    card.setAttribute("role", "button");
+    const buy = h("button", "btn", "До кошика");
+    buy.type = "button";
+    buy.setAttribute("aria-label", "До кошика: " + p.name);
+    buy.addEventListener("click", (e) => { e.stopPropagation(); putInCart(p.id); });
     card.append(h("div", "arch", p.emoji), h("span", "tag", p.category), h("h3", "", p.name),
-      h("p", "", p.note), h("p", "price", p.price + " грн"));
+      h("p", "", p.note), h("p", "price", p.price + " грн"), buy);
     card.addEventListener("click", () => openPlant(p.id));
-    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPlant(p.id); } });
+    card.addEventListener("keydown", (e) => {
+      if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPlant(p.id); }
+    });
     list.append(card);
   }
   $("no-results").textContent = result.length || $("list-error").textContent
@@ -120,6 +128,7 @@ function openPlant(id) {
 
 // ---------- Екран 3: форма ----------
 function openForm(id = null) {
+  closeCart();
   editingId = id;
   $("form-error").textContent = "";
   const p = id === null ? { name: "", category: CATEGORIES[0], price: "", emoji: "🌿", note: "" }
@@ -176,6 +185,81 @@ $("f-note").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.ctrlKey) $("plant-form").requestSubmit();
 });
 
+// ---------- Кошик і замовлення (власна функція) ----------
+function putInCart(plantId) {
+  cart = addToCart(cart, plantId);
+  $("cart-msg").textContent = "";
+  renderCart();
+}
+
+function renderCart() {
+  cart = cart.filter((l) => plants.some((p) => p.id === l.plantId));  // рослини, яких уже немає, прибираємо
+  const lines = cartLines(cart, plants);
+  const sum = cartSummary(cart, plants);
+  $("cart-count").textContent = sum.count;
+  const list = $("cart-items");
+  list.replaceChildren();
+  for (const l of lines) {
+    const row = h("li", "cart__row");
+    const button = (label, aria, action) => {
+      const b = h("button", "qty", label);
+      b.type = "button";
+      b.setAttribute("aria-label", aria + ": " + l.name);
+      b.addEventListener("click", action);
+      return b;
+    };
+    row.append(
+      h("span", "cart__name", l.emoji + " " + l.name),
+      button("−", "Менше", () => { cart = changeQty(cart, l.plantId, -1); renderCart(); }),
+      h("span", "cart__qty", String(l.qty)),
+      button("+", "Більше", () => { cart = changeQty(cart, l.plantId, 1); renderCart(); }),
+      h("span", "cart__sum", l.sum + " грн"),
+      button("✕", "Видалити", () => { cart = removeFromCart(cart, l.plantId); renderCart(); }),
+    );
+    list.append(row);
+  }
+  $("cart-total").textContent = lines.length ? `Разом: ${sum.total} грн` : "Кошик поки порожній.";
+  $("checkout-btn").disabled = lines.length === 0;
+}
+
+async function loadOrders() {
+  const box = $("orders-list");
+  box.replaceChildren();
+  try {
+    const orders = await call("ordersList");
+    for (const o of orders.slice(0, 5)) {
+      box.append(h("li", "", new Date(o.created_at).toLocaleString("uk-UA") + " — " + o.total + " грн, позицій: " + o.items.length));
+    }
+    if (!orders.length) box.append(h("li", "", "Поки немає замовлень"));
+  } catch {
+    box.append(h("li", "", "Замовлення недоступні"));
+  }
+}
+
+function openCart() { $("cart-error").textContent = ""; $("cart").hidden = false; }
+function closeCart() { $("cart").hidden = true; }
+
+$("cart-open").addEventListener("click", openCart);
+$("cart-close").addEventListener("click", closeCart);
+$("to-cart-btn").addEventListener("click", () => putInCart(currentId));
+$("checkout-btn").addEventListener("click", async () => {
+  $("cart-error").textContent = "";
+  $("cart-msg").textContent = "";
+  $("checkout-btn").disabled = true;
+  try {
+    // У базу йдуть лише id та кількість; ціни рахує головний процес
+    const order = await call("ordersCreate", cart.map(({ plantId, qty }) => ({ plantId, qty })));
+    cart = [];
+    $("cart-msg").textContent = `Замовлення оформлено на ${order.total} грн`;
+    await logAction("Замовлення на " + order.total + " грн");
+    await loadOrders();
+  } catch (error) {
+    $("cart-error").textContent = error.message;
+  } finally {
+    renderCart();
+  }
+});
+
 // ---------- Події ----------
 $("search").addEventListener("input", renderList);
 $("sort").addEventListener("change", renderList);
@@ -205,7 +289,8 @@ $("delete-btn").addEventListener("click", async () => {
 });
 document.addEventListener("keydown", (e) => {          // Esc закриває форму або перегляд
   if (e.key !== "Escape") return;
-  if (!$("screen-form").hidden) closeForm();
+  if (!$("cart").hidden) closeCart();
+  else if (!$("screen-form").hidden) closeForm();
   else if (!$("screen-view").hidden) showScreen("list");
 });
 
@@ -217,6 +302,14 @@ $("ping-btn").addEventListener("click", async () => {
     $("ping-result").textContent = "Помилка виклику ping: " + error.message;
   }
 });
+
+// Дії з меню програми (Файл → Новий запис, Кошик) і гарячі клавіші Ctrl+N, Ctrl+B
+if (window.api && window.api.onMenuAction) {
+  window.api.onMenuAction((action) => {
+    if (action === "new-plant" && $("screen-form").hidden) openForm();   // форма вже відкрита — нічого не робимо
+    if (action === "open-cart") openCart();
+  });
+}
 
 // Запуск
 for (const c of CATEGORIES) $("f-category").append(new Option(c, c));
