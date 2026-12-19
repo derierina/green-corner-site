@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { app, BrowserWindow, ipcMain, Menu, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const db = require('./db');
 
@@ -9,7 +9,7 @@ function createWindow() {
         height: 750,
         minWidth: 1024,
         minHeight: 700,
-        title: 'Зелений куточок — каталог рослин',
+        title: 'Зелений куточок - каталог рослин',
         icon: path.join(__dirname, 'assets', 'icon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
@@ -17,37 +17,8 @@ function createWindow() {
             nodeIntegration: false
         }
     });
+    win.on('page-title-updated', (event) => event.preventDefault()); // назва лишається з main.js
     win.loadFile('index.html');
-}
-
-// Меню програми: Файл, Вигляд, Довідка. Клавіші працюють без миші
-function buildMenu() {
-    // Надсилаємо вікну лише назву дії (рядок), а не код
-    const send = (action) => () => {
-        const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
-        if (win) win.webContents.send('menu:action', action);
-    };
-    const template = [
-        { label: 'Файл', submenu: [
-            { id: 'new-plant', label: 'Новий запис', accelerator: 'CmdOrCtrl+N', click: send('new-plant') },
-            { id: 'open-cart', label: 'Кошик', accelerator: 'CmdOrCtrl+B', click: send('open-cart') },
-            { type: 'separator' },
-            { label: 'Вихід', accelerator: 'CmdOrCtrl+Q', role: 'quit' },
-        ] },
-        { label: 'Вигляд', submenu: [
-            { label: 'Перезавантажити', role: 'reload' },
-            { label: 'Інструменти розробника', role: 'toggleDevTools' },
-        ] },
-        { label: 'Довідка', submenu: [
-            { id: 'about', label: 'Про програму', click: () => dialog.showMessageBox({
-                type: 'info',
-                title: 'Про програму',
-                message: 'Зелений куточок',
-                detail: 'Версія ' + app.getVersion() + '\nКаталог кімнатних рослин на Electron і MongoDB.',
-            }) },
-        ] },
-    ];
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 // Обгортка для каналів: завжди повертає { ok: true, data }
@@ -82,7 +53,6 @@ app.whenReady().then(async () => {
     } catch (err) {
         console.error(err.message); // програма все одно відкриється
     }
-    buildMenu();
     createWindow();
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();

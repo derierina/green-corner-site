@@ -250,6 +250,7 @@ $("checkout-btn").addEventListener("click", async () => {
     // У базу йдуть лише id та кількість; ціни рахує головний процес
     const order = await call("ordersCreate", cart.map(({ plantId, qty }) => ({ plantId, qty })));
     cart = [];
+    renderCart();                             // кошик очищується одразу
     $("cart-msg").textContent = `Замовлення оформлено на ${order.total} грн`;
     await logAction("Замовлення на " + order.total + " грн");
     await loadOrders();
@@ -302,14 +303,6 @@ $("ping-btn").addEventListener("click", async () => {
     $("ping-result").textContent = "Помилка виклику ping: " + error.message;
   }
 });
-
-// Дії з меню програми (Файл → Новий запис, Кошик) і гарячі клавіші Ctrl+N, Ctrl+B
-if (window.api && window.api.onMenuAction) {
-  window.api.onMenuAction((action) => {
-    if (action === "new-plant" && $("screen-form").hidden) openForm();   // форма вже відкрита — нічого не робимо
-    if (action === "open-cart") openCart();
-  });
-}
 
 // Запуск
 for (const c of CATEGORIES) $("f-category").append(new Option(c, c));
