@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="uk">
-
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">
@@ -8,7 +7,6 @@
   <title>Зелений куточок</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
   <header class="topbar">
     <span class="logo">🌿 Зелений куточок</span>
@@ -32,13 +30,24 @@
         </label>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Категорії"></div>
+      <div class="listbar">
+        <p id="summary"></p>
+        <button class="btn btn--ghost" id="refresh-btn" type="button">Оновити список</button>
+      </div>
+      <p id="status" role="status"></p>
+      <p class="error" id="list-error" role="alert"></p>
       <p id="no-results" role="status"></p>
       <div class="grid" id="list"></div>
+      <details class="history">
+        <summary>Остання активність</summary>
+        <ul id="history-list"></ul>
+      </details>
     </section>
 
     <!-- Екран 2: перегляд однієї рослини -->
     <section class="screen" id="screen-view" hidden>
       <button class="btn btn--ghost" id="back-btn" type="button">← До каталогу (Esc)</button>
+      <p class="error" id="view-error" role="alert"></p>
       <article class="detail">
         <div class="arch" id="v-emoji" aria-hidden="true"></div>
         <div>
@@ -57,14 +66,15 @@
     <!-- Екран 3: форма додавання та редагування -->
     <section class="screen" id="screen-form" hidden>
       <h1 id="form-title">Нова рослина</h1>
-      <form class="form" id="plant-form">
+      <form class="form" id="plant-form" novalidate>
         <label>Назва <input type="text" id="f-name" required maxlength="60"></label>
         <label>Категорія <select id="f-category"></select></label>
         <label>Ціна, грн <input type="number" id="f-price" required min="0" step="1"></label>
         <label>Емодзі <input type="text" id="f-emoji" maxlength="4" value="🌿"></label>
         <label>Короткий опис <textarea id="f-note" rows="3" maxlength="200"></textarea></label>
+        <p class="error" id="form-error" role="alert"></p>
         <div class="actions">
-          <button class="btn" type="submit">Зберегти (Enter)</button>
+          <button class="btn" id="save-btn" type="submit">Зберегти (Enter)</button>
           <button class="btn btn--ghost" id="cancel-btn" type="button">Скасувати (Esc)</button>
         </div>
       </form>
@@ -76,8 +86,8 @@
     <span id="ping-result" role="status"></span>
     <span class="hint">Enter — зберегти (в описі Ctrl+Enter) · Esc — закрити</span>
   </footer>
+
   <script src="app.js"></script>
   <script src="renderer.js"></script>
 </body>
-
 </html>

@@ -1,18 +1,8 @@
-// Код вікна («гість»): екрани, пошук, перегляд і форма.
-// Дані поки з масиву-заглушки; базу даних додамо в практичній роботі №6.
+// Код вікна: екрани та взаємодія з користувачем.
+// Дані беремо з бази через window.api; правила й підрахунки — у app.js.
 const CATEGORIES = ["Невибагливі", "Квітучі", "Декоративно-листяні"];
 
-let plants = [
-  { id: 1, name: "Монстера", category: "Декоративно-листяні", note: "Велике різьблене листя для світлої кімнати.", price: 650, emoji: "🌿" },
-  { id: 2, name: "Спатифілум", category: "Квітучі", note: "Білі покривала та темне листя, любить вологий ґрунт.", price: 390, emoji: "🤍" },
-  { id: 3, name: "Сансевієрія", category: "Невибагливі", note: "Пряме щільне листя, спокійно переносить рідкий полив.", price: 320, emoji: "🌱" },
-  { id: 4, name: "Орхідея", category: "Квітучі", note: "Фаленопсис із витонченими квітами, любить розсіяне світло.", price: 550, emoji: "🌸" },
-  { id: 5, name: "Заміокулькас", category: "Невибагливі", note: "Глянцеве листя, підходить для півтіні.", price: 480, emoji: "🍃" },
-  { id: 6, name: "Фікус", category: "Декоративно-листяні", note: "Пишна крона, що прикрасить вітальню чи кабінет.", price: 520, emoji: "🌳" },
-  { id: 7, name: "Каланхое", category: "Квітучі", note: "Компактний сукулент із яскравими дрібними квітами.", price: 220, emoji: "🌺" },
-  { id: 8, name: "Кактус міні", category: "Невибагливі", note: "Маленький мешканець сонячного підвіконня.", price: 150, emoji: "🌵" },
-];
-let nextId = plants.length + 1;
+let plants = [];       // список із бази (кожен запис має id-рядок)
 let activeCategory = "all";
 let currentId = null;  // запис, відкритий для перегляду
 let editingId = null;  // запис у формі (null — додаємо новий)
@@ -33,6 +23,49 @@ function showScreen(name) {
   }
 }
 
+// Виклик методу window.api: повертає data або кидає помилку з текстом error
+async function call(method, ...args) {
+  if (!window.api || typeof window.api[method] !== "function") {
+    throw new Error("Міст недоступний: запустіть програму через npm start і перезапустіть її після змін у preload.js");
+  }
+  const answer = await window.api[method](...args);
+  if (!answer.ok) throw new Error(answer.error);
+  return answer.data;
+}
+
+// Запис в історію дій (якщо не вдалося — не заважаємо основній дії)
+async function logAction(text) {
+  try { await call("historyCreate", text); } catch { /* ігноруємо */ }
+}
+
+// ---------- Дані ----------
+async function loadPlants() {
+  $("list-error").textContent = "";
+  $("status").textContent = "Завантаження…";
+  try {
+    plants = await call("plantsList");
+  } catch (error) {
+    $("list-error").textContent = error.message;
+  }
+  $("status").textContent = "";
+  renderList();
+  loadHistory();
+}
+
+async function loadHistory() {
+  const box = $("history-list");
+  box.replaceChildren();
+  try {
+    const items = await call("historyList");
+    for (const item of items.slice(0, 5)) {
+      box.append(h("li", "", new Date(item.created_at).toLocaleString("uk-UA") + " — " + item.action));
+    }
+    if (!items.length) box.append(h("li", "", "Поки порожньо"));
+  } catch {
+    box.append(h("li", "", "Історія недоступна"));
+  }
+}
+
 // ---------- Екран 1: список ----------
 function renderFilters() {
   const box = $("filters");
@@ -47,12 +80,13 @@ function renderFilters() {
 }
 
 function renderList() {
-  const query = $("search").value.trim().toLowerCase();
-  const sort = $("sort").value;
-  const result = plants.filter((p) =>
-    p.name.toLowerCase().includes(query) &&
-    (activeCategory === "all" || p.category === activeCategory));
-  if (sort !== "default") result.sort((a, b) => (sort === "asc" ? a.price - b.price : b.price - a.price));
+  const result = filterAndSort(plants, {
+    query: $("search").value,
+    category: activeCategory,
+    sort: $("sort").value,
+  });
+  const sum = summarize(result);
+  $("summary").textContent = `Знайдено рослин: ${sum.count} · Загальна вартість: ${sum.total} грн`;
 
   const list = $("list");
   list.replaceChildren();
@@ -66,13 +100,16 @@ function renderList() {
     card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPlant(p.id); } });
     list.append(card);
   }
-  $("no-results").textContent = result.length ? "" : "Нічого не знайдено. Спробуйте іншу назву або категорію.";
+  $("no-results").textContent = result.length || $("list-error").textContent
+    ? "" : "Нічого не знайдено. Спробуйте іншу назву або категорію.";
 }
 
 // ---------- Екран 2: перегляд ----------
 function openPlant(id) {
   const p = plants.find((item) => item.id === id);
+  if (!p) return showScreen("list");
   currentId = id;
+  $("view-error").textContent = "";
   $("v-emoji").textContent = p.emoji;
   $("v-category").textContent = p.category;
   $("v-name").textContent = p.name;
@@ -84,8 +121,9 @@ function openPlant(id) {
 // ---------- Екран 3: форма ----------
 function openForm(id = null) {
   editingId = id;
+  $("form-error").textContent = "";
   const p = id === null ? { name: "", category: CATEGORIES[0], price: "", emoji: "🌿", note: "" }
-    : plants.find((item) => item.id === id);
+                        : plants.find((item) => item.id === id);
   $("form-title").textContent = id === null ? "Нова рослина" : "Редагування: " + p.name;
   $("f-name").value = p.name;
   $("f-category").value = p.category;
@@ -100,8 +138,9 @@ function closeForm() {
   if (editingId === null) showScreen("list"); else openPlant(editingId);
 }
 
-$("plant-form").addEventListener("submit", (e) => {   // Enter у полі = submit
+$("plant-form").addEventListener("submit", async (e) => {   // Enter у полі = submit
   e.preventDefault();
+  $("form-error").textContent = "";
   const data = {
     name: $("f-name").value.trim(),
     category: $("f-category").value,
@@ -109,15 +148,28 @@ $("plant-form").addEventListener("submit", (e) => {   // Enter у полі = sub
     emoji: $("f-emoji").value.trim() || "🌿",
     note: $("f-note").value.trim(),
   };
-  if (!data.name) return;
-  if (editingId === null) {
-    plants.push({ id: nextId++, ...data });
-    renderList();
-    showScreen("list");
-  } else {
-    Object.assign(plants.find((p) => p.id === editingId), data);
-    renderList();
-    openPlant(editingId);
+  const check = validatePlant(data);      // швидка перевірка у вікні; головна — у db.js
+  if (!check.ok) { $("form-error").textContent = check.error; return; }
+
+  const saveButton = $("save-btn");
+  saveButton.disabled = true;
+  try {
+    if (editingId === null) {
+      await call("plantsCreate", data);
+      await logAction("Додано: " + data.name);
+      await loadPlants();
+      showScreen("list");
+    } else {
+      const id = editingId;               // редагуємо за id, а не за номером у списку
+      await call("plantsUpdate", id, data);
+      await logAction("Змінено: " + data.name);
+      await loadPlants();
+      openPlant(id);
+    }
+  } catch (error) {
+    $("form-error").textContent = error.message;
+  } finally {
+    saveButton.disabled = false;
   }
 });
 $("f-note").addEventListener("keydown", (e) => {
@@ -127,6 +179,7 @@ $("f-note").addEventListener("keydown", (e) => {
 // ---------- Події ----------
 $("search").addEventListener("input", renderList);
 $("sort").addEventListener("change", renderList);
+$("refresh-btn").addEventListener("click", loadPlants);
 $("filters").addEventListener("click", (e) => {
   const b = e.target.closest("[data-category]");
   if (!b) return;
@@ -138,11 +191,17 @@ $("add-btn").addEventListener("click", () => openForm());
 $("back-btn").addEventListener("click", () => showScreen("list"));
 $("edit-btn").addEventListener("click", () => openForm(currentId));
 $("cancel-btn").addEventListener("click", closeForm);
-$("delete-btn").addEventListener("click", () => {
-  if (!confirm("Видалити цю рослину?")) return;
-  plants = plants.filter((p) => p.id !== currentId);
-  renderList();
-  showScreen("list");
+$("delete-btn").addEventListener("click", async () => {
+  if (!confirm("Видалити запис?")) return;
+  const plant = plants.find((p) => p.id === currentId);
+  try {
+    await call("plantsDelete", currentId);    // видаляємо за id
+    await logAction("Видалено: " + plant.name);
+    await loadPlants();
+    showScreen("list");
+  } catch (error) {
+    $("view-error").textContent = error.message;
+  }
 });
 document.addEventListener("keydown", (e) => {          // Esc закриває форму або перегляд
   if (e.key !== "Escape") return;
@@ -152,23 +211,14 @@ document.addEventListener("keydown", (e) => {          // Esc закриває �
 
 // Перевірка зв'язку з головним процесом через міст
 $("ping-btn").addEventListener("click", async () => {
-  const out = $("ping-result");
-  // Немає window.api: сторінку відкрито не в Electron або preload.js не завантажився
-  if (!window.api || typeof window.api.ping !== "function") {
-    out.textContent = "window.api не знайдено: запустіть програму через npm start і перевірте preload.js";
-    return;
-  }
   try {
-    const answer = await window.api.ping();
-    out.textContent = answer.ok ? "Зв'язок є: " + answer.data : "Помилка відповіді";
+    $("ping-result").textContent = "Зв'язок є: " + await call("ping");
   } catch (error) {
-    // Наприклад, у main.js немає ipcMain.handle('ping', ...)
-    out.textContent = "Помилка виклику ping: " + error.message;
-    console.error(error);
+    $("ping-result").textContent = "Помилка виклику ping: " + error.message;
   }
 });
 
 // Запуск
 for (const c of CATEGORIES) $("f-category").append(new Option(c, c));
 renderFilters();
-renderList();
+loadPlants();

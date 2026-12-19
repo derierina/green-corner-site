@@ -57,3 +57,13 @@ input, select, textarea { display: block; width: 100%; margin-top: 0.25rem; padd
 .form { display: grid; gap: 1rem; max-width: 36rem; margin-top: 1.25rem; padding: 2rem; border-radius: var(--radius); background: var(--white); }
 .form label { font-weight: 700; }
 .form .actions { margin-top: 0.5rem; }
+
+.error { min-height: 1.5rem; color: var(--danger); font-weight: 700; }
+#summary { margin-bottom: 1rem; font-weight: 700; }
+
+.listbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.listbar #summary { margin-bottom: 0; }
+#status { min-height: 1.5rem; }
+.history { margin-top: 2rem; padding: 1rem 1.5rem; border-radius: var(--radius); background: var(--white); }
+.history summary { cursor: pointer; font-weight: 700; }
+.history ul { margin: 0.75rem 0 0 1.25rem; }
