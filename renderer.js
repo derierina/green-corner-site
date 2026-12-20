@@ -304,6 +304,14 @@ $("ping-btn").addEventListener("click", async () => {
   }
 });
 
+// Дії з меню програми (Файл → Новий запис, Кошик) і гарячі клавіші Ctrl+N, Ctrl+B
+if (window.api && window.api.onMenuAction) {
+  window.api.onMenuAction((action) => {
+    if (action === "new-plant" && $("screen-form").hidden) openForm();   // форма вже відкрита — нічого не робимо
+    if (action === "open-cart") openCart();
+  });
+}
+
 // Запуск
 for (const c of CATEGORIES) $("f-category").append(new Option(c, c));
 renderFilters();
